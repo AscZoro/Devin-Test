@@ -14,6 +14,7 @@ class OrderTotals:
     subtotal: Decimal
     tax: Decimal
     total: Decimal
+    discount: Decimal = Decimal("0")
 
 
 def to_money(value: Decimal) -> Decimal:
@@ -28,8 +29,17 @@ def calculate_line_total(unit_price: Decimal, quantity: int) -> Decimal:
     return to_money(unit_price * quantity)
 
 
-def calculate_order_totals(line_totals: Iterable[Decimal], tax_rate: Decimal) -> OrderTotals:
-    """Return subtotal, tax and total for the given order lines."""
+def calculate_order_totals(
+    line_totals: Iterable[Decimal], tax_rate: Decimal, discount: Decimal = Decimal("0")
+) -> OrderTotals:
+    """Return subtotal, discount, tax and total for the given order lines."""
     subtotal = to_money(sum(line_totals, Decimal("0")))
-    tax = Decimal(str(round(float(subtotal) * float(tax_rate), 2)))
-    return OrderTotals(subtotal=subtotal, tax=to_money(tax), total=to_money(subtotal + tax))
+    discount = to_money(max(Decimal("0"), min(discount, subtotal)))
+    taxable = to_money(subtotal - discount)
+    tax = Decimal(str(round(float(taxable) * float(tax_rate), 2)))
+    return OrderTotals(
+        subtotal=subtotal,
+        tax=to_money(tax),
+        total=to_money(taxable + tax),
+        discount=discount,
+    )
