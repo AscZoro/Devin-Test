@@ -44,3 +44,20 @@ def test_order_totals_for_empty_order() -> None:
 
     assert totals.subtotal == Decimal("0.00")
     assert totals.total == Decimal("0.00")
+
+
+def test_order_totals_apply_discount_before_tax() -> None:
+    totals = calculate_order_totals([Decimal("100.00")], RATE, discount_percent_off=10)
+
+    assert totals.subtotal == Decimal("100.00")
+    assert totals.discount_amount == Decimal("10.00")
+    assert totals.tax == Decimal("9.00")
+    assert totals.total == Decimal("99.00")
+
+
+def test_order_totals_round_discount_to_cents() -> None:
+    totals = calculate_order_totals([Decimal("19.99")], RATE, discount_percent_off=10)
+
+    assert totals.discount_amount == Decimal("2.00")
+    assert totals.tax == Decimal("1.80")
+    assert totals.total == Decimal("19.79")

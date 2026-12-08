@@ -7,10 +7,11 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.errors import InsufficientStockError, InvalidStateError, NotFoundError
+from app.errors import BusinessRuleError, InsufficientStockError, InvalidStateError, NotFoundError
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.product import Product
 from app.repositories.customer_repository import CustomerRepository
+from app.repositories.discount_code_repository import DiscountCodeRepository
 from app.repositories.order_repository import OrderRepository
 from app.repositories.product_repository import ProductRepository
 from app.schemas.order import OrderCreate
@@ -34,12 +35,20 @@ class OrderService:
         self.orders = OrderRepository(session)
         self.products = ProductRepository(session)
         self.customers = CustomerRepository(session)
+        self.discount_codes = DiscountCodeRepository(session)
         self.inventory = InventoryService(session)
 
     def place_order(self, payload: OrderCreate) -> Order:
         """Validate stock, price the order, reduce stock and save the order."""
         if self.customers.get(payload.customer_id) is None:
             raise NotFoundError(f"Customer {payload.customer_id} not found")
+
+        discount_code = None
+        if payload.discount_code is not None:
+            code_key = payload.discount_code.strip().upper()
+            discount_code = self.discount_codes.get_by_code_key(code_key)
+            if discount_code is None or not discount_code.active:
+                raise BusinessRuleError("Discount code is invalid or inactive")
 
         lines: list[tuple[Product, int]] = []
         for item in payload.items:
@@ -66,8 +75,15 @@ class OrderService:
                 )
             )
 
-        totals = calculate_order_totals(line_totals, self.settings.tax_rate)
-        order.subtotal, order.tax, order.total = totals.subtotal, totals.tax, totals.total
+        totals = calculate_order_totals(
+            line_totals,
+            self.settings.tax_rate,
+            discount_percent_off=discount_code.percent_off if discount_code else None,
+        )
+        order.subtotal = totals.subtotal
+        order.discount_amount = totals.discount_amount
+        order.tax = totals.tax
+        order.total = totals.total
         self.orders.add(order)
 
         for product, quantity in lines:

@@ -12,6 +12,7 @@ class OrderTotals:
     """Monetary totals for an order."""
 
     subtotal: Decimal
+    discount_amount: Decimal
     tax: Decimal
     total: Decimal
 
@@ -28,8 +29,27 @@ def calculate_line_total(unit_price: Decimal, quantity: int) -> Decimal:
     return to_money(unit_price * quantity)
 
 
-def calculate_order_totals(line_totals: Iterable[Decimal], tax_rate: Decimal) -> OrderTotals:
-    """Return subtotal, tax and total for the given order lines."""
+def calculate_discount_amount(subtotal: Decimal, percent_off: int) -> Decimal:
+    """Return the discount for ``percent_off`` percent of ``subtotal``."""
+    return to_money(subtotal * Decimal(percent_off) / Decimal(100))
+
+
+def calculate_order_totals(
+    line_totals: Iterable[Decimal], tax_rate: Decimal, discount_percent_off: int | None = None
+) -> OrderTotals:
+    """Return subtotal, discount, tax and total for the given order lines."""
     subtotal = to_money(sum(line_totals, Decimal("0")))
-    tax = Decimal(str(round(float(subtotal) * float(tax_rate), 2)))
-    return OrderTotals(subtotal=subtotal, tax=to_money(tax), total=to_money(subtotal + tax))
+    discount_amount = (
+        calculate_discount_amount(subtotal, discount_percent_off)
+        if discount_percent_off is not None
+        else Decimal("0.00")
+    )
+    taxable_subtotal = subtotal - discount_amount
+    tax = Decimal(str(round(float(taxable_subtotal) * float(tax_rate), 2)))
+    tax = to_money(tax)
+    return OrderTotals(
+        subtotal=subtotal,
+        discount_amount=discount_amount,
+        tax=tax,
+        total=to_money(taxable_subtotal + tax),
+    )

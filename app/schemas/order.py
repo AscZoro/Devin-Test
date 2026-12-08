@@ -20,6 +20,7 @@ class OrderCreate(BaseModel):
 
     customer_id: int = Field(gt=0)
     items: list[OrderItemCreate] = Field(min_length=1, max_length=50)
+    discount_code: str | None = Field(default=None, min_length=1, max_length=50)
 
 
 class OrderStatusUpdate(BaseModel):
@@ -48,6 +49,7 @@ class OrderRead(BaseModel):
     customer_id: int
     status: OrderStatus
     subtotal: Decimal
+    discount_amount: Decimal
     tax: Decimal
     total: Decimal
     items: list[OrderItemRead]

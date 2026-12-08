@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.database import get_session
 from app.services.customer_service import CustomerService
+from app.services.discount_code_service import DiscountCodeService
 from app.services.inventory_service import InventoryService
 from app.services.order_service import OrderService
 from app.services.product_service import ProductService
@@ -43,6 +44,11 @@ def get_inventory_service(session: DbSession) -> InventoryService:
 def get_customer_service(session: DbSession) -> CustomerService:
     """Provide a CustomerService bound to the request session."""
     return CustomerService(session)
+
+
+def get_discount_code_service(session: DbSession) -> DiscountCodeService:
+    """Provide a DiscountCodeService bound to the request session."""
+    return DiscountCodeService(session)
 
 
 def get_order_service(session: DbSession, settings: AppSettings) -> OrderService:
